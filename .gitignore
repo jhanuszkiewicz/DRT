@@ -1,0 +1,17 @@
+# dane generowane (CSV, tablice odcięć)
+data/*
+!data/.gitkeep
+
+# build
+build/
+cmake-build-*/
+
+# python / jupyter
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+
+# macOS / edytory
+.DS_Store
+.vscode/
+.idea/
