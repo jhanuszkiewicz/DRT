@@ -20,3 +20,7 @@ Wymagania: CMake ≥ 3.20, kompilator C++20. Bez zależności zewnętrznych.
 - `tests/` — testy `tests/test_*.cpp` (rejestrowane w CTest)
 - `analysis/` — notebooki Jupyter z analizą
 - `data/` — dane generowane (CSV, tablice odcięć); nie są w repozytorium
+
+## Trener DR (przeglądarka)
+
+`web/index.html` to samodzielny trener FMC (EO → DR oraz DR → HTR → koniec) z listą najkrótszych przejść i statystykami w localStorage. Otwiera się lokalnie albo przez GitHub Pages (workflow `.github/workflows/pages.yml` publikuje katalog `web/`).
