@@ -161,8 +161,8 @@ const MODES={
             ["fl","optimum",[["","dowolne"],["11","≤ 11"],["12","≤ 12"],["13","≤ 13"],["14","≤ 14"],["15","≥ 15"]]]],
     help:`<p>Stan jest w DR na osi U/D. Dokończ ruchami U D R2 L2 F2 B2. Nawiasy = NISS.</p><p>Przypadek: rogi poza swoją tetradą (c) i krawędzie U/D poza swoim slice’em (e).</p>`}};
 const TR_HELP=`<p><b>Jak to działa.</b> Wybierz triggery i długość optimum. Scramble ma optymalne DR długości n, które da się zrobić jako <i>setup + trigger</i>.</p>
-<p>Setup to tylko U, D, F2, B2. Trigger zaczyna się na pierwszym ruchu R/L (także R2/L2) i trwa do końca. Każdy trigger to cała rodzina: odbicia i obroty zachowujące osie (np. „R” = R, R', L, L'), a kierunek ostatniego ruchu jest dowolny.</p>
-<p>Zaliczone = DR w optimum, setup bez R/L i końcówka z wybranych triggerów. Etykieta przy triggerze to subset, który rozwiązuje (setup nie zmienia subsetu).</p>`;
+<p>Setup to ruchy U, D, F2, B2, R2, L2. Trigger zaczyna się na pierwszym ćwierćobrocie R/L (R, R', L, L') i trwa do końca. Każdy trigger to cała rodzina: odbicia i obroty zachowujące osie (np. „R” = R, R', L, L'), a kierunek ostatniego ruchu jest dowolny.</p>
+<p>Zaliczone = DR w optimum, a końcówka od pierwszego R/L to jeden z wybranych triggerów. Etykieta przy triggerze to subset, który rozwiązuje (setup nie zmienia subsetu).</p>`;
 
 let view=UI.view,cur=null,t0=0,tStop=null,tick=null,done=false,revealed=false,ready=false,showAll=false,newSeq=0;
 const selFams=()=>TRIGS?TRIGS.filter(f=>UI.tr.trig.includes(f.name)):[];
@@ -198,7 +198,7 @@ function setView(v){view=v;if(v!=="st"){UI.view=v;saveUI();}
   for(const t of document.querySelectorAll(".tabs button"))t.setAttribute("aria-selected",t.dataset.v===v);
   $("side").hidden=v==="st";$("layout").classList.toggle("solo",v==="st");$("trainv").hidden=v==="st";$("statsv").hidden=v!=="st";
   if(v==="st"){renderStats();return;}
-  $("sol").placeholder=v==="tr"?"setup + trigger (U D F2 B2 … R …)":MODES[v].ph;
+  $("sol").placeholder=v==="tr"?"setup + trigger (U D F2 B2 R2 L2 … R …)":MODES[v].ph;
   renderSide();if(ready&&(!cur||cur.mode!==v))newCase();}
 
 const fmtT=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
@@ -247,9 +247,8 @@ function check(){if(!cur)return;let P;try{P=parseCur();}catch(e){$("err").textCo
     if(b<0)h+=`<p class="verdict bad">${isEO(applySeq(cur.start,sol))?"To jeszcze nie DR":"EO zepsute"}</p>`;
     else{const sp=splitTrig(sol.slice(0,b)),sel=new Set(selFams());
       const tOk=sp&&sp.setupOk&&sp.fam&&sel.has(sp.fam),isOpt=b===opt;
-      const desc=!sp?"":!sp.setupOk?`setup zawiera R/L — trigger zaczyna się już od <span class="mono">${fmt(sp.tail)}</span>`
+      const desc=!sp?"":!sp.setupOk?`setup <span class="mono">${fmt(sp.setup)}</span> psuje EO`
         :sp.fam?`setup ${ruchy(sp.setup.length)} + trigger <span class="mono">${esc(sp.fam.name)}</span>${sel.has(sp.fam)?"":" (spoza wybranych)"}`
-        :sp.tail[0]%3===1?`${moveName(sp.tail[0])} przed triggerem — trigger liczy się od pierwszego ruchu R/L, więc końcówka <span class="mono">${fmt(sp.tail)}</span> nie jest triggerem z listy`
         :`końcówka <span class="mono">${fmt(sp.tail)}</span> nie jest triggerem z listy`;
       if(isOpt&&tOk)h+=`<p class="verdict ok">Optymalnie · ${ruchy(b)}</p>`;
       else if(isOpt)h+=`<p class="verdict warn">Optymalna długość, ale nie tym triggerem</p>`;
@@ -285,7 +284,7 @@ function trTables(){
   <p class="bar">${n>lim?`<button class="lk" id="more">pokaż wszystkie (${n})</button>`:""}<span>kliknij wiersz, żeby wstawić rozwiązanie</span></p>
   <h2>Wszystkie optymalne DR według triggera</h2>
   <div class="scroll"><table><thead><tr><th>trigger</th><th>subset</th><th class="n">rozwiązań</th><th>przykład</th></tr></thead><tbody>
-  ${cur.groups.map(([k,v])=>`<tr class="${v.fam&&sel.has(v.fam)?"hl":""}"><td class="mono">${k?esc(k):'<span class="mut">inne (R2/L2 w setupie lub inna końcówka)</span>'}</td><td>${v.fam?v.fam.sub:""}</td><td class="n">${v.n}</td><td class="mono">${fmt(v.ex)}</td></tr>`).join("")}</tbody></table></div>`;}
+  ${cur.groups.map(([k,v])=>`<tr class="${v.fam&&sel.has(v.fam)?"hl":""}"><td class="mono">${k?esc(k):'<span class="mut">inne końcówki</span>'}</td><td>${v.fam?v.fam.sub:""}</td><td class="n">${v.n}</td><td class="mono">${fmt(v.ex)}</td></tr>`).join("")}</tbody></table></div>`;}
 function drTables(){if(!cur.htr)cur.htr=htrOptions(cur.X,cur.extra);const H=cur.htr,n=H.rows.length,lim=showAll?n:20;
   return `<h2>Optimum</h2><p class="mono">${fmt(cur.opt.sol)} <span class="mut">(${cur.opt.len})</span></p>
   <h2>DR → HTR: ${n}${n>=3000?"+":""} przejść, długość ${cur.extra?`${H.opt} i ${H.opt+1}`:`${H.opt} (optimum)`}</h2>

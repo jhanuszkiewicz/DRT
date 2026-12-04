@@ -185,11 +185,12 @@ function makeEOScramble(X){const P=randomEOSeq(6+rnd(4));const Y=applySeq(X,invS
   return simplify(invSeq(A.concat(B)).concat(P));}
 
 // ===== triggery EO → DR =====
-// Rozwiązanie = setup (tylko U D F2 B2) + trigger (od pierwszego ruchu R/L do końca).
+// Rozwiązanie = setup (U D F2 B2 R2 L2) + trigger (od pierwszego ćwierćobrotu R/L do końca).
 // Rodzina triggera: 8 symetrii zachowujących osie (x2, y2, odbicie R↔L) + dowolny kierunek ostatniego ruchu.
 const FACE=m=>(m/3)|0;
 const isRL=m=>FACE(m)===1||FACE(m)===4;
-const SETUP=[0,1,2,9,10,11,7,16];                 // U U2 U' D D2 D' F2 B2
+const isRLq=m=>isRL(m)&&m%3!==1;          // R R' L L' — zaczynają trigger
+const SETUP=[0,1,2,9,10,11,7,16,4,13];           // U U2 U' D D2 D' F2 B2 R2 L2
 const SETUP_SET=new Set(SETUP);
 const SETUPK=SETUP.map(m=>EOM.indexOf(m));        // indeksy w EOM
 const EOMK=m=>EOM.indexOf(m);
@@ -258,6 +259,10 @@ function enumTrig(fam,x,cap){const d=trigDist(fam),out=[],path=[];
       path.push(EOM[k]);dfs(z,EOM[k]);path.pop();}}
   if(d[x]!==255)dfs(x,-1);return out;}
 // rozbiór rozwiązania (do DR) na setup + trigger
-function splitTrig(sol){const i=sol.findIndex(isRL);if(i<0)return null;
-  const setup=sol.slice(0,i),tail=sol.slice(i);
+// R2/L2 przemienne z pierwszym ćwierćobrotem R/L przenosimy do setupu (np. L R2 = R2 L)
+function splitTrig(sol){const s=canon(sol);const i=s.findIndex(isRLq);if(i<0)return null;
+  let j=i,k=i;while(j>0&&FACE(s[j-1])%3===1)j--;while(k<s.length&&FACE(s[k])%3===1)k++;
+  const run=s.slice(j,k);const r=run.filter(m=>m%3===1).concat(run.filter(m=>m%3!==1));
+  const t=s.slice(0,j).concat(r,s.slice(k));const i2=t.findIndex(isRLq);
+  const setup=t.slice(0,i2),tail=t.slice(i2);
   return{setup,tail,setupOk:setup.every(m=>SETUP_SET.has(m)),fam:TRIG_BY_KEY.get(seqKey(tail))||null};}
