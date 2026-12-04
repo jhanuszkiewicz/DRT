@@ -23,4 +23,10 @@ Wymagania: CMake ≥ 3.20, kompilator C++20. Bez zależności zewnętrznych.
 
 ## Trener DR (przeglądarka)
 
-`web/index.html` to samodzielny trener FMC (EO → DR oraz DR → HTR → koniec) z listą najkrótszych przejść i statystykami w localStorage. Otwiera się lokalnie albo przez GitHub Pages (workflow `.github/workflows/pages.yml` publikuje katalog `web/`).
+`web/index.html` (UI) + `web/drt-core.js` (logika kostki, bez DOM — ładuje się też w node) to trener FMC w przeglądarce:
+
+- **Triggery** (ekran główny) — wybierasz rodziny triggerów EO → DR i długość optimum; scramble ma optymalne DR postaci setup (tylko U D F2 B2) + trigger (od pierwszego ruchu R/L do końca). Sprawdzanie ocenia długość i trigger, potem pokazuje wszystkie optymalne setupy oraz rozkład optymalnych DR według triggera.
+- **EO → DR**, **DR → koniec** — swobodny trening z filtrami przypadku.
+- **Statystyki** — w localStorage, z eksportem/importem JSON.
+
+Otwiera się lokalnie albo przez GitHub Pages (workflow `.github/workflows/pages.yml` publikuje katalog `web/`).

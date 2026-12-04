@@ -1,258 +1,134 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DR trainer</title>
+<title>DRT — trener EO → DR</title>
 <style>
-/* VOICE everyday, cichy: narzędzie do skupionego treningu
-   IDEA kartka FMC: scramble, linia na rozwiązanie, wynik jednym zdaniem
-   PICTURE sam scramble w dużym monospace; siatka kostki tylko na żądanie
-   COLOUR tło + tusz, nic więcej; kolory wyłącznie na siatce kostki
-   TYPE systemowy sans + systemowy mono
-   LAYOUT jedna wąska kolumna 680px na każdym ekranie */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#e8e8e8);--mut:light-dark(#777,#8a8a8a);--line:light-dark(#e5e5e5,#2a2a2a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE cichy, rzeczowy: narzędzie do skupionego treningu
+   IDEA panel ustawień po lewej, kartka z zadaniem po prawej, wynik pod spodem
+   LAYOUT ≥900px: 300px ustawienia + kolumna treningu; telefon: ustawienia zwijane nad treningiem
+   COLOUR neutralne tło, karty, jeden akcent; kolory kostki tylko na siatce */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f5f3,#0d0d0d);--card:light-dark(#fff,#161616);--ink:light-dark(#151515,#e9e9e9);--mut:light-dark(#6f6f6f,#8f8f8f);
+  --line:light-dark(#e3e3e0,#2a2a2a);--soft:light-dark(#f0f0ed,#1f1f1f);--acc:light-dark(#1f5fd1,#6ea2ff);--acc-ink:light-dark(#fff,#0d0d0d);
+  --ok:light-dark(#137a3a,#4cc77a);--warn:light-dark(#9a5b00,#f0b24a);--bad:light-dark(#b3261e,#ff7b72)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;overflow-x:clip}
-main{max-width:680px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;overflow-x:clip}
 .mono,textarea{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--mut);margin-bottom:40px}
-nav a,.lk{color:var(--mut);text-decoration:none;cursor:pointer;background:none;border:0;padding:0;font:inherit}
-nav a.on{color:var(--ink)}
-nav .sp{flex:1}
-a:hover,.lk:hover{color:var(--ink)}
-.opts{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mut);margin:-24px 0 32px}
-select{font:inherit;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--line);padding:2px 0}
-#scr{font-size:clamp(18px,3vw,22px);line-height:1.5;overflow-wrap:anywhere;min-height:3em}
-textarea{display:block;width:100%;min-height:96px;margin-top:24px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;line-height:1.5;padding:6px 0;resize:vertical;outline:none}
-textarea:focus{border-bottom-color:var(--ink)}
-.bar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-size:14px;color:var(--mut);margin-top:10px}
-.bar .sp{flex:1}
-.bar .lk{font-size:14px}
-.err{color:var(--ink)}
-#net{display:block;width:min(100%,300px);height:auto;margin:28px 0 0}
-.res{margin-top:36px}
-.res p{margin:0 0 6px}
-.res .v{font-size:18px}
+button{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-block:10px}
+.brand{font-weight:700;letter-spacing:.02em}
+.brand span{color:var(--mut);font-weight:400}
+.tabs{display:flex;flex-wrap:wrap;gap:2px}
+.tabs button{border:0;background:none;padding:7px 12px;border-radius:8px;cursor:pointer;color:var(--mut)}
+.tabs button:hover{color:var(--ink);background:var(--soft)}
+.tabs button[aria-selected=true]{color:var(--ink);background:var(--soft);font-weight:600}
+.tabs .sep{width:1px;background:var(--line);margin:6px 6px}
+.layout{display:grid;gap:20px;padding-block:20px 64px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.layout:not(.solo){grid-template-columns:300px minmax(0,1fr);align-items:start}aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+aside.card{padding:14px 16px}
+aside details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+aside details>summary::after{content:"▾";color:var(--mut)}
+aside details:not([open])>summary::after{content:"▸"}
+@media(min-width:900px){aside details>summary{pointer-events:none}aside details>summary::after{content:none}}
+.grp{margin-top:16px}
+.grp h3{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 6px;display:flex;gap:10px;align-items:baseline}
+.grp h3 .sp{flex:1}
+.grp h4{font-size:12px;font-weight:400;color:var(--mut);margin:10px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:4px 8px;cursor:pointer;font-size:13px;line-height:1.3;display:inline-flex;gap:6px;align-items:baseline}
+.chip:hover{border-color:var(--mut)}
+.chip small{font-size:11px;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.chip[aria-pressed=true] small{color:inherit;opacity:.8}
+.chip:disabled{opacity:.35;cursor:default}
+.chip.num{min-width:34px;justify-content:center;font-variant-numeric:tabular-nums}
+.lk{color:var(--mut);background:none;border:0;padding:0;cursor:pointer;font-size:13px;text-transform:none;letter-spacing:0;font-weight:400}
+.lk:hover{color:var(--ink)}
+.help{font-size:13px;color:var(--mut);margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}
+.help p{margin:0 0 8px}
+main{display:grid;gap:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13px;color:var(--mut);margin-bottom:10px}
+.meta .sp{flex:1}
+.tag{background:var(--soft);border-radius:6px;padding:2px 8px;color:var(--ink)}
+#scr{font-size:clamp(19px,2.6vw,24px);line-height:1.5;overflow-wrap:anywhere;min-height:2.4em;font-weight:500}
+textarea{display:block;width:100%;min-height:84px;margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.5;padding:10px 12px;resize:vertical;outline:none}
+textarea:focus{border-color:var(--acc)}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px;min-height:1.5em}
+.status .err{color:var(--bad)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.actions .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 14px;cursor:pointer}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.btn.pri kbd{color:inherit;border-color:currentColor;opacity:.7}
+kbd{font:11px ui-monospace,monospace;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+#net{display:block;width:min(100%,300px);height:auto;margin:16px 0 0}
+.verdict{font-size:18px;font-weight:600;margin:0 0 4px}
+.verdict.ok{color:var(--ok)}.verdict.warn{color:var(--warn)}.verdict.bad{color:var(--bad)}
+#result p{margin:0 0 6px}
 .mut{color:var(--mut)}
-h2{font-size:15px;font-weight:600;margin:32px 0 6px}
+h2{font-size:14px;font-weight:600;margin:22px 0 6px}
+#result h2:first-child{margin-top:0}
 .scroll{overflow-x:auto}
-.tall{max-height:360px;overflow-y:auto}
+.tall{max-height:380px;overflow-y:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:4px 12px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-weight:400;color:var(--mut);position:sticky;top:0;background:var(--bg)}
+th,td{text-align:left;padding:5px 14px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:400;color:var(--mut);position:sticky;top:0;background:var(--card)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tr.pick{cursor:pointer}tr.pick:hover td{color:var(--mut)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px;margin:8px 0 4px}
-.stats b{display:block;font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
-.stats span{font-size:13px;color:var(--mut)}
-.small{font-size:13px;color:var(--mut);margin-top:20px}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--soft)}
+tr.hl td:first-child{font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:13px;color:var(--mut);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px;margin:8px 0 14px}
+.stats b{display:block;font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mut)}
+#statsv h2{font-size:16px;margin-top:28px}
+#statsv h2:first-child{margin-top:0}
+.small{font-size:13px;color:var(--mut);margin-top:16px}
 </style>
 </head><body>
-<main>
-  <nav><a id="nav-eo" data-m="eo">EO → DR</a><a id="nav-dr" data-m="dr">DR → koniec</a><a id="nav-st" data-m="st">statystyki</a><span class="sp"></span><button class="lk" id="optbtn">filtry</button></nav>
-  <div class="opts" id="opts" hidden>
-    <label>rogi <select id="fc"></select></label>
-    <label>krawędzie <select id="fe"></select></label>
-    <label>optimum <select id="fl"></select></label>
-  </div>
-  <section id="train">
-    <div id="scr" class="mono"><span class="mut">ładowanie…</span></div>
-    <textarea id="sol" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-    <div class="bar"><span id="count">0</span><span id="state"></span><span class="err" id="err"></span><span class="sp"></span>
-      <span class="mono" id="timer">0:00</span><button class="lk" id="netbtn">siatka</button><button class="lk" id="casebtn">przypadek</button><button class="lk" id="giveup">rozwiązania</button><button class="lk" id="new">następny</button></div>
-    <div id="netw" hidden><svg id="net" viewBox="0 0 12 9" aria-label="Siatka kostki"></svg></div>
-    <div class="res" id="result" hidden></div>
-    <p class="small" id="help"></p>
-  </section>
-  <section id="statsv" hidden></section>
-</main>
+<header><div class="wrap">
+  <div class="brand">DRT <span>trener FMC</span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="tr">Triggery</button>
+    <button role="tab" data-v="eo">EO → DR</button>
+    <button role="tab" data-v="dr">DR → koniec</button>
+    <span class="sep"></span>
+    <button role="tab" data-v="st">Statystyki</button>
+  </nav>
+</div></header>
+<div class="wrap layout" id="layout">
+  <aside class="card" id="side"><details id="sidedet" open><summary id="sidesum">Ustawienia</summary><div id="sidebody"></div></details></aside>
+  <main id="trainv">
+    <section class="card">
+      <div class="meta"><span id="tags"></span><span class="sp"></span><span class="mono" id="timer">0:00</span></div>
+      <div id="scr" class="mono"><span class="mut">ładowanie tablic…</span></div>
+      <textarea id="sol" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div class="status"><span id="count">0 ruchów</span><span id="state"></span><span class="err" id="err"></span></div>
+      <div class="actions">
+        <button class="btn pri" id="check">Sprawdź <kbd>⌘↵</kbd></button>
+        <button class="btn" id="giveup">Pokaż rozwiązania</button>
+        <button class="btn" id="new">Pomiń</button>
+        <span class="sp"></span>
+        <button class="lk" id="netbtn">siatka kostki</button>
+      </div>
+      <div id="netw" hidden><svg id="net" viewBox="0 0 12 9" aria-label="Siatka kostki"></svg></div>
+    </section>
+    <section class="card" id="result" hidden></section>
+  </main>
+  <main id="statsv" class="card" hidden></main>
+</div>
+<script src="drt-core.js"></script>
 <script>
-// ===== DR core (konwencje Kociemby, jak w DRT/src/cubie.hpp) =====
-const FACES = "URFDLB";
-const MOVE_DEF = {
-  U:{cp:[3,0,1,2,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[3,0,1,2,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
-  R:{cp:[4,1,2,0,7,5,6,3],co:[2,0,0,1,1,0,0,2],ep:[8,1,2,3,11,5,6,7,4,9,10,0],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
-  F:{cp:[1,5,2,3,0,4,6,7],co:[1,2,0,0,2,1,0,0],ep:[0,9,2,3,4,8,6,7,1,5,10,11],eo:[0,1,0,0,0,1,0,0,1,1,0,0]},
-  D:{cp:[0,1,2,3,5,6,7,4],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,5,6,7,4,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
-  L:{cp:[0,2,6,3,4,1,5,7],co:[0,1,2,0,0,2,1,0],ep:[0,1,10,3,4,5,9,7,8,2,6,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
-  B:{cp:[0,1,3,7,4,5,2,6],co:[0,0,1,2,0,0,2,1],ep:[0,1,2,11,4,5,6,10,8,9,3,7],eo:[0,0,0,1,0,0,0,1,0,0,1,1]},
-};
-function solved(){return{cp:[0,1,2,3,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]};}
-function mul(a,b){const r={cp:[],co:[],ep:[],eo:[]};
-  for(let i=0;i<8;i++){r.cp[i]=a.cp[b.cp[i]];r.co[i]=(a.co[b.cp[i]]+b.co[i])%3;}
-  for(let i=0;i<12;i++){r.ep[i]=a.ep[b.ep[i]];r.eo[i]=(a.eo[b.ep[i]]+b.eo[i])%2;}return r;}
-function inv(a){const r={cp:[],co:[],ep:[],eo:[]};
-  for(let i=0;i<8;i++){r.cp[a.cp[i]]=i;}for(let i=0;i<8;i++){r.co[i]=(3-a.co[r.cp[i]])%3;}
-  for(let i=0;i<12;i++){r.ep[a.ep[i]]=i;}for(let i=0;i<12;i++){r.eo[i]=a.eo[r.ep[i]];}return r;}
-// ruch HTM: m = 3*face + (pow-1)
-const MOVES=[];for(let f=0;f<6;f++){let c=solved();for(let p=0;p<3;p++){c=mul(c,MOVE_DEF[FACES[f]]);MOVES.push(c);}}
-const SUF=["","2","'"];
-const moveName=m=>FACES[(m/3)|0]+SUF[m%3];
-const invMove=m=>3*((m/3)|0)+(2-m%3);
-function parseMoves(s){ // zwraca {normal:[], inverse:[]} ; nawiasy = NISS
-  s=s.replace(/\/\/[^\n]*/g," ").replace(/[’`´]/g,"'");
-  const res={normal:[],inverse:[]};let inParen=false;
-  const re=/\(|\)|([URFDLB])(2'|'2|2|'|3)?|(\S)/g;let t;
-  while((t=re.exec(s))){
-    if(t[0]==="("){if(inParen)throw new Error("zagnieżdżony nawias");inParen=true;continue;}
-    if(t[0]===")"){if(!inParen)throw new Error("nadmiarowy ')'");inParen=false;continue;}
-    if(t[3]!==undefined){if(/[\s,.;]/.test(t[3]))continue;throw new Error("nieznany symbol: "+t[3]);}
-    const f=FACES.indexOf(t[1]);const sfx=t[2]||"";
-    const p=sfx===""?0:(sfx.includes("2")?1:2);
-    (inParen?res.inverse:res.normal).push(3*f+p);
-  }
-  if(inParen)throw new Error("brak ')'");return res;}
-function applySeq(c,seq){for(const m of seq)c=mul(c,MOVES[m]);return c;}
-function invSeq(seq){return seq.slice().reverse().map(invMove);}
-function fmt(seq){return seq.map(moveName).join(" ");}
-function isSolved(c){const s=solved();return c.cp.every((v,i)=>v===s.cp[i]&&c.co[i]===0)&&c.ep.every((v,i)=>v===i&&c.eo[i]===0);}
-function isDR(c){return c.co.every(x=>x===0)&&c.eo.every(x=>x===0)&&[8,9,10,11].every(i=>c.ep[i]>=8);}
-// scalanie / skracanie sekwencji (cancel)
-function simplify(seq){const out=[];for(const m of seq){
-  const f=(m/3)|0;let j=out.length-1;
-  // szukaj tej samej ściany przez komutujące (przeciwną) ścianę
-  let k=j; if(k>=0 && ((out[k]/3)|0)!==f && ((out[k]/3)|0)%3===f%3) k--;
-  if(k>=0 && ((out[k]/3)|0)===f){const p=((out[k]%3+1)+(m%3+1))%4; if(p===0)out.splice(k,1); else out[k]=3*f+p-1;}
-  else out.push(m);}return out;}
-
-// ===== współrzędne DR =====
-const FACT=[1,1,2,6,24,120,720,5040,40320,362880,3628800,39916800,479001600];
-function permIdx(a){const n=a.length;let r=0;for(let i=0;i<n;i++){let c=0;for(let j=i+1;j<n;j++)if(a[j]<a[i])c++;r+=c*FACT[n-1-i];}return r;}
-function idxPerm(r,n){const avail=[...Array(n).keys()],a=[];for(let i=0;i<n;i++){const f=FACT[n-1-i];const c=Math.floor(r/f);r%=f;a.push(avail.splice(c,1)[0]);}return a;}
-function parity(a){let p=0;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[j]<a[i])p^=1;return p;}
-const DOM=[0,1,2, 9,10,11, 4, 7, 13, 16]; // U U2 U' D D2 D' R2 F2 L2 B2
-const NDOM=DOM.length;
-function toCoord(c){return{cp:permIdx(c.cp),ud:permIdx(c.ep.slice(0,8)),e:permIdx(c.ep.slice(8).map(x=>x-8))};}
-function fromCoord(k){const cp=idxPerm(k.cp,8),ud=idxPerm(k.ud,8),e=idxPerm(k.e,4).map(x=>x+8);
-  return{cp,co:Array(8).fill(0),ep:ud.concat(e),eo:Array(12).fill(0)};}
-
-let T=null; // tablice
-function buildTables(){
-  const t0=Date.now();
-  const mcp=new Uint16Array(40320*NDOM),mud=new Uint16Array(40320*NDOM),me=new Uint8Array(24*NDOM);
-  for(let i=0;i<40320;i++){const p=idxPerm(i,8);
-    for(let k=0;k<NDOM;k++){const M=MOVES[DOM[k]];
-      mcp[i*NDOM+k]=permIdx(M.cp.map(x=>p[x]));
-      mud[i*NDOM+k]=permIdx(M.ep.slice(0,8).map(x=>p[x]));}}
-  for(let i=0;i<24;i++){const p=idxPerm(i,4);for(let k=0;k<NDOM;k++){const M=MOVES[DOM[k]];me[i*NDOM+k]=permIdx(M.ep.slice(8).map(x=>p[x-8]));}}
-  // BFS: wielo-źródłowy, po (x*24+e)
-  function bfs(mx,sources){const N=40320*24,d=new Uint8Array(N).fill(255);let fr=[];
-    for(const s of sources){if(d[s]===255){d[s]=0;fr.push(s);}}let depth=0;
-    while(fr.length){const nx=[];for(const s of fr){const x=(s/24)|0,e=s%24;
-      for(let k=0;k<NDOM;k++){const t=mx[x*NDOM+k]*24+me[e*NDOM+k];if(d[t]===255){d[t]=depth+1;nx.push(t);}}}
-      fr=nx;depth++;}return d;}
-  const pcp=bfs(mcp,[0]),pud=bfs(mud,[0]);
-  // grupa HTR (półobroty) — BFS z odległościami
-  const HT=[1,10,4,13,7,16]; // U2 D2 R2 L2 F2 B2 jako indeksy w DOM? -> mapujemy na indeksy DOM
-  const HTk=HT.map(m=>DOM.indexOf(m));
-  const htr=new Map();const key=(a,b,c)=>(a*40320+b)*24+c;
-  let fr=[[0,0,0]];htr.set(0,0);let depth=0;const hcpS=new Set(),hudeS=new Set(),hcpeS=new Set();
-  while(fr.length){const nx=[];for(const [a,b,c] of fr){hcpeS.add(a*24+c);hudeS.add(b*24+c);
-    for(const k of HTk){const a2=mcp[a*NDOM+k],b2=mud[b*NDOM+k],c2=me[c*NDOM+k];const kk=key(a2,b2,c2);
-      if(!htr.has(kk)){htr.set(kk,depth+1);nx.push([a2,b2,c2]);}}}fr=nx;depth++;}
-  const hcp=bfs(mcp,[...hcpeS]),hud=bfs(mud,[...hudeS]);
-  T={mcp,mud,me,pcp,pud,htr,hcp,hud,key};
-  return Date.now()-t0;}
-
-// IDA* — generyczny; h(cp,ud,e), goal(cp,ud,e)
-const AX=k=>{const f=(DOM[k]/3)|0;return f;};
-function ida(start,hfn,goal,opts={}){
-  const {mcp,mud,me}=T;const path=[];let nodes=0;const all=opts.all;const found=[];
-  const maxLen=opts.maxLen??30;
-  function dfs(cp,ud,e,g,bound,last){
-    const h=hfn(cp,ud,e);if(g+h>bound)return false;
-    if(g===bound){ if(goal(cp,ud,e)){ if(all){found.push(path.slice());if(found.length>=(opts.cap||500))return true;return false;} return true;} return false;}
-    for(let k=0;k<NDOM;k++){const f=AX(k);
-      if(last>=0){const lf=AX(last);if(f===lf)continue;if(f%3===lf%3&&f<lf)continue;}
-      nodes++;path.push(k);
-      if(dfs(mcp[cp*NDOM+k],mud[ud*NDOM+k],me[e*NDOM+k],g+1,bound,k))return true;
-      path.pop();}
-    return false;}
-  for(let b=hfn(start.cp,start.ud,start.e);b<=maxLen;b++){
-    if(dfs(start.cp,start.ud,start.e,0,b,-1)&&!all)return{len:b,sol:path.map(k=>DOM[k]),nodes};
-    if(all&&found.length){return{len:b,sols:found.map(p=>p.map(k=>DOM[k])),nodes};}
-  }return null;}
-function solveDom(k){const {pcp,pud}=T;
-  return ida(k,(c,u,e)=>Math.max(pcp[c*24+e],pud[u*24+e]),(c,u,e)=>c===0&&u===0&&e===0);}
-function htrDist(k){const v=T.htr.get(T.key(k.cp,k.ud,k.e));return v===undefined?-1:v;}
-function solveHTR(k,all){const {hcp,hud,htr,key}=T;
-  return ida(k,(c,u,e)=>Math.max(hcp[c*24+e],hud[u*24+e]),(c,u,e)=>htr.has(key(c,u,e)),{all,cap:2000});}
-
-// cechy
-const TET=[0,1,0,1,1,0,1,0]; // tetrada rogu wg pozycji/sztuki
-const ESL=[0,1,0,1,0,1,0,1]; // krawędzie U/D: 1 = należą do M (UF UB DF DB), 0 = do S (UR UL DR DL)
-function features(c){let bc=0,be=0,es=0;
-  for(let i=0;i<8;i++)if(TET[c.cp[i]]!==TET[i])bc++;
-  for(let i=0;i<8;i++)if(ESL[c.ep[i]]!==ESL[i])be++;
-  return{bc,be};}
-
-function rnd(n){return Math.floor(Math.random()*n);}
-function randomDR(){for(;;){const cp=rnd(40320),ud=rnd(40320),e=rnd(24);
-  if(parity(idxPerm(cp,8))===(parity(idxPerm(ud,8))^parity(idxPerm(e,4))))return{cp,ud,e};}}
-function randomDomSeq(n){const s=[];let last=-1;while(s.length<n){const k=rnd(NDOM);const f=AX(k);
-  if(last>=0){const lf=AX(last);if(f===lf||(f%3===lf%3&&f<lf))continue;}s.push(DOM[k]);last=k;}return s;}
-// scramble = sol(Y)^-1 + P, gdzie Y = X * P^-1 ; długość nie zdradza optimum
-function makeScramble(X){const Xc=fromCoord(X);
-  for(;;){const P=randomDomSeq(6+rnd(4));const Y=applySeq(Xc,invSeq(P));const r=solveDom(toCoord(Y));
-    const s=simplify(invSeq(r.sol).concat(P));
-    const chk=applySeq(solved(),s);if(JSON.stringify(toCoord(chk))!==JSON.stringify(X))throw new Error("scramble bug");
-    return s;}}
-// ===== wyliczanie wszystkich przejść DR->HTR o zadanej długości =====
-// zwraca sekwencje długości `depth`, które kończą w HTR i nie przechodzą przez HTR wcześniej
-function enumHTR(k,depth,cap){const {mcp,mud,me,hcp,hud,htr,key}=T;const out=[],path=[];
-  function dfs(cp,ud,e,g,last){
-    if(htr.has(key(cp,ud,e))){if(g===depth)out.push(path.map(i=>DOM[i]));return;}
-    if(g===depth||out.length>=cap)return;
-    if(g+Math.max(hcp[cp*24+e],hud[ud*24+e])>depth)return;
-    for(let i=0;i<NDOM;i++){const f=AX(i);
-      if(last>=0){const lf=AX(last);if(f===lf||(f%3===lf%3&&f<lf))continue;}
-      path.push(i);dfs(mcp[cp*NDOM+i],mud[ud*NDOM+i],me[e*NDOM+i],g+1,i);path.pop();}}
-  dfs(k.cp,k.ud,k.e,0,-1);return out;}
-function htrFinish(k){const HT=[1,10,4,13,7,16];const seq=[];let c=fromCoord(k);let d=htrDist(k);
-  while(d>0){for(const m of HT){const c2=mul(c,MOVES[m]);const d2=htrDist(toCoord(c2));if(d2===d-1){seq.push(m);c=c2;d=d2;break;}}}return seq;}
-function htrOptions(X,extra){const opt=solveHTR(X,false).len;const Xc=fromCoord(X);const rows=[];
-  for(let d=opt;d<=opt+extra;d++)for(const s of enumHTR(X,d,3000)){const k=toCoord(applySeq(Xc,s));const f=htrDist(k);
-    rows.push({seq:s,len:s.length,fin:f,total:s.length+f,qt:s.filter(m=>m%3!==1).length,k});}
-  rows.sort((a,b)=>a.total-b.total||a.len-b.len);return{opt,rows};}
-
-// ===== EO (oś F/B) -> DR (oś U/D) =====
-const EOM=[0,1,2,3,4,5,7,9,10,11,12,13,14,16]; // U* R* F2 D* L* B2
-const NEOM=EOM.length;
-const COMB=new Map(),COMBL=[];for(let m=0;m<4096;m++){let c=0;for(let i=0;i<12;i++)if(m>>i&1)c++;if(c===4){COMB.set(m,COMBL.length);COMBL.push(m);}}
-function twistOf(c){let t=0;for(let i=6;i>=0;i--)t=t*3+c.co[i];return t;}
-function sliceOf(c){let m=0;for(let i=0;i<12;i++)if(c.ep[i]>=8)m|=1<<i;return COMB.get(m);}
-let E=null;
-function buildEO(){const mt=new Uint16Array(2187*NEOM),ms=new Uint16Array(495*NEOM);
-  for(let t=0;t<2187;t++){const c=solved();let x=t,s=0;for(let i=0;i<7;i++){c.co[i]=x%3;s+=x%3;x=(x/3)|0;}c.co[7]=(3-s%3)%3;
-    for(let k=0;k<NEOM;k++)mt[t*NEOM+k]=twistOf(mul(c,MOVES[EOM[k]]));}
-  for(let s=0;s<495;s++){const c=solved();const m=COMBL[s];let a=8,b=0;const ep=[];for(let i=0;i<12;i++)ep[i]=(m>>i&1)?a++:b++;c.ep=ep;
-    for(let k=0;k<NEOM;k++)ms[s*NEOM+k]=sliceOf(mul(c,MOVES[EOM[k]]));}
-  const goal=COMB.get(0xF00);const N=2187*495,d=new Uint8Array(N).fill(255);let fr=[goal];d[goal]=0;let dep=0; // t=0
-  while(fr.length){const nx=[];for(const x of fr){const t=(x/495)|0,s=x%495;for(let k=0;k<NEOM;k++){const y=mt[t*NEOM+k]*495+ms[s*NEOM+k];if(d[y]===255){d[y]=dep+1;nx.push(y);}}}fr=nx;dep++;}
-  E={mt,ms,d};}
-const AXE=k=>(EOM[k]/3)|0;
-function eoDist(c){return E.d[twistOf(c)*495+sliceOf(c)];}
-// wszystkie sekwencje długości depth kończące w DR i nieprzechodzące przez DR wcześniej
-function enumDR(c,depth,cap){const {mt,ms,d}=E;const out=[],path=[];
-  function dfs(t,s,g,last){const dd=d[t*495+s];
-    if(dd===0){if(g===depth)out.push(path.map(i=>EOM[i]));return;}
-    if(g===depth||out.length>=cap||g+dd>depth)return;
-    for(let i=0;i<NEOM;i++){const f=AXE(i);
-      if(last>=0){const lf=AXE(last);if(f===lf||(f%3===lf%3&&f<lf))continue;}
-      path.push(i);dfs(mt[t*NEOM+i],ms[s*NEOM+i],g+1,i);path.pop();}}
-  dfs(twistOf(c),sliceOf(c),0,-1);return out;}
-function eoFeatures(c){let bc=0,be=0;for(let i=0;i<8;i++)if(c.co[i])bc++;for(let i=8;i<12;i++)if(c.ep[i]<8)be++;return{bc,be};}
-function isEO(c){return c.eo.every(x=>x===0);}
-function randomEO(){for(;;){const cp=idxPerm(rnd(40320),8),ep=idxPerm(rnd(479001600),12);
-  if(parity(cp)!==parity(ep))continue;const co=[];let s=0;for(let i=0;i<7;i++){co[i]=rnd(3);s+=co[i];}co[7]=(3-s%3)%3;
-  const c={cp,co,ep,eo:Array(12).fill(0)};if(isDR(c))continue;return c;}}
-function randomEOSeq(n){const s=[];let last=-1;while(s.length<n){const k=rnd(NEOM);const f=AXE(k);
-  if(last>=0){const lf=AXE(last);if(f===lf||(f%3===lf%3&&f<lf))continue;}s.push(EOM[k]);last=k;}return s;}
-function makeEOScramble(X){const P=randomEOSeq(6+rnd(4));const Y=applySeq(X,invSeq(P));
-  const A=enumDR(Y,eoDist(Y),1)[0];const Z=applySeq(Y,A);const B=solveDom(toCoord(Z)).sol;
-  return simplify(invSeq(A.concat(B)).concat(P));}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const plural=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?b:c;
+const ruchy=n=>`${n} ${plural(n,"ruch","ruchy","ruchów")}`;
+
+// ===== siatka kostki =====
 const COL=["#ffffff","#c41e3a","#009e60","#ffd500","#ff5800","#0051ba"];
 const U=n=>n-1,R=n=>8+n,F=n=>17+n,D=n=>26+n,L=n=>35+n,B=n=>44+n;
 const CF=[[U(9),R(1),F(3)],[U(7),F(1),L(3)],[U(1),L(1),B(3)],[U(3),B(1),R(3)],[D(3),F(9),R(7)],[D(1),L(9),F(7)],[D(7),B(9),L(7)],[D(9),R(9),B(7)]];
@@ -265,84 +141,174 @@ function drawNet(c){if($("netw").hidden)return;const f=facelets(c);let s="";
   for(let face=0;face<6;face++){const [ox,oy]=OFF[face];for(let k=0;k<9;k++)
     s+=`<rect x="${ox+k%3+.04}" y="${oy+((k/3)|0)+.04}" width=".92" height=".92" fill="${COL[f[face*9+k]]}" stroke="rgba(128,128,128,.5)" stroke-width=".02"/>`;}
   $("net").innerHTML=s;}
+
 const drName=c=>{const f=features(c);return `${f.bc}c ${f.be}e`;};
-const eoName=c=>{const f=eoFeatures(c);return `${f.bc}c ${f.be}e`;};
-const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const eoName=c=>subName(eoFeatures(c));
 
+// ===== ustawienia (zapisywane) =====
+const UK="drt-ui-v2";
+const UI=Object.assign({view:"tr",tr:{trig:["R"],lens:[6]},eo:{fc:"",fe:"",fl:""},dr:{fc:"",fe:"",fl:""},net:false},store.get(UK,{}));
+const saveUI=()=>store.set(UK,UI);
 const MODES={
-  eo:{fc:["",0,1,2,3,4,5,6,7,8],fe:["",0,1,2,3,4],fl:[["","dowolne"],["6","≤ 6"],["7","7"],["8","8"],["9","≥ 9"]],
-    ph:"ruchy do DR (U D R L F2 B2)",
-    help:"EO na osi F/B jest gotowe. Zrób DR na osi U/D. Biały na górze, zielony z przodu. Ctrl/⌘+Enter sprawdza, drugi raz daje następny przypadek. Nawiasy oznaczają NISS. Przypadek: źle zorientowane rogi (c) i krawędzie E poza warstwą E (e)."},
-  dr:{fc:["",0,2,4,6,8],fe:["",0,2,4,6,8],fl:[["","dowolne"],["11","≤ 11"],["12","≤ 12"],["13","≤ 13"],["14","≤ 14"],["15","≥ 15"]],
-    ph:"rozwiązanie (ruchy domino)",
-    help:"Stan jest w DR na osi U/D. Biały na górze, zielony z przodu. Ctrl/⌘+Enter sprawdza, drugi raz daje następny przypadek. Nawiasy oznaczają NISS. Przypadek: rogi poza swoją tetradą (c) i krawędzie U/D poza swoim slice’em (e)."}};
-let view="dr",mode="dr",cur=null,t0=0,tStop=null,tick=null,done=false,revealed=false,ready=false,showAll=false;
+  eo:{title:"EO → DR",ph:"ruchy do DR (U D R L F2 B2)",
+    groups:[["fc","źle zorientowane rogi",["",0,1,2,3,4,5,6,7,8].map(x=>[x,x===""?"dowolne":x])],
+            ["fe","krawędzie poza miejscem (e)",["",0,1,2,3,4].map(x=>[x,x===""?"dowolne":2*x])],
+            ["fl","optimum",[["","dowolne"],["6","≤ 6"],["7","7"],["8","8"],["9","≥ 9"]]]],
+    help:`<p>EO na osi F/B jest gotowe. Zrób DR na osi U/D (biały na górze, zielony z przodu). Dowolne ruchy U D R L F2 B2, nawiasy = NISS.</p><p>Przypadek XcYe: X rogów źle zorientowanych, Y krawędzi poza swoim miejscem względem warstwy E — jak w materiałach eo-dr.</p>`},
+  dr:{title:"DR → koniec",ph:"rozwiązanie (ruchy domino)",
+    groups:[["fc","rogi poza tetradą",["",0,2,4,6,8].map(x=>[x,x===""?"dowolne":x])],
+            ["fe","krawędzie poza slice’em",["",0,2,4,6,8].map(x=>[x,x===""?"dowolne":x])],
+            ["fl","optimum",[["","dowolne"],["11","≤ 11"],["12","≤ 12"],["13","≤ 13"],["14","≤ 14"],["15","≥ 15"]]]],
+    help:`<p>Stan jest w DR na osi U/D. Dokończ ruchami U D R2 L2 F2 B2. Nawiasy = NISS.</p><p>Przypadek: rogi poza swoją tetradą (c) i krawędzie U/D poza swoim slice’em (e).</p>`}};
+const TR_HELP=`<p><b>Jak to działa.</b> Wybierz triggery i długość optimum. Scramble ma optymalne DR długości n, które da się zrobić jako <i>setup + trigger</i>.</p>
+<p>Setup to tylko U, D, F2, B2. Trigger zaczyna się na pierwszym ruchu R/L (także R2/L2) i trwa do końca. Każdy trigger to cała rodzina: odbicia i obroty zachowujące osie (np. „R” = R, R', L, L'), a kierunek ostatniego ruchu jest dowolny.</p>
+<p>Zaliczone = DR w optimum, setup bez R/L i końcówka z wybranych triggerów. Etykieta przy triggerze to subset, który rozwiązuje (setup nie zmienia subsetu).</p>`;
 
-function setView(v){view=v;for(const a of document.querySelectorAll("nav a"))a.classList.toggle("on",a.dataset.m===v);
-  $("train").hidden=v==="st";$("statsv").hidden=v!=="st";$("optbtn").hidden=v==="st";if(v==="st"){$("opts").hidden=true;renderStats();return;}
-  store.set("drt-view",v);
-  if(v!==mode||!cur){mode=v;const M=MODES[v];
-    $("fc").innerHTML=M.fc.map(x=>`<option value="${x}">${x===""?"dowolne":x}</option>`).join("");
-    $("fe").innerHTML=M.fe.map(x=>`<option value="${x}">${x===""?"dowolne":x}</option>`).join("");
-    $("fl").innerHTML=M.fl.map(([a,b])=>`<option value="${a}">${b}</option>`).join("");
-    $("sol").placeholder=M.ph;$("help").textContent=M.help;if(ready)newCase();}}
+let view=UI.view,cur=null,t0=0,tStop=null,tick=null,done=false,revealed=false,ready=false,showAll=false,newSeq=0;
+const selFams=()=>TRIGS?TRIGS.filter(f=>UI.tr.trig.includes(f.name)):[];
+
+function renderSide(){const b=$("sidebody");
+  if(view==="tr"){$("sidesum").textContent="Trening triggerów";
+    if(!TRIGS){b.innerHTML=`<p class="mut">ładowanie…</p>`;return;}
+    const sel=selFams();for(const f of sel)trigDist(f);
+    const byLen={};for(const f of TRIGS)(byLen[f.len]??=[]).push(f);
+    let h=`<div class="grp"><h3>Optimum (ruchów)<span class="sp"></span><button class="lk" id="len-all">wszystkie</button></h3><div class="chips">`;
+    for(let n=1;n<=10;n++){const c=sel.reduce((s,f)=>s+f.cnt[n],0);
+      h+=`<button class="chip num" data-len="${n}" aria-pressed="${UI.tr.lens.includes(n)}" ${c||UI.tr.lens.includes(n)?"":"disabled"} title="${c} przypadków (współrzędnych EO)">${n}</button>`;}
+    h+=`</div></div><div class="grp"><h3>Triggery<span class="sp"></span><button class="lk" id="tr-none">wyczyść</button></h3>`;
+    for(const [len,fs] of Object.entries(byLen)){
+      h+=`<h4>${ruchy(+len)}${len==="4"?` · <button class="lk" data-alllen="4">zaznacz wszystkie</button>`:""}</h4><div class="chips">`+
+        fs.map(f=>`<button class="chip" data-trig="${esc(f.name)}" aria-pressed="${UI.tr.trig.includes(f.name)}" title="${f.star?"opisany w źródłach społeczności · ":""}subset ${f.sub}"><span class="mono">${esc(f.name)}</span><small>${f.sub}</small></button>`).join("")+`</div>`;}
+    h+=`</div><div class="help">${TR_HELP}</div>`;b.innerHTML=h;
+    for(const el of b.querySelectorAll("[data-trig]"))el.onclick=()=>{const n=el.dataset.trig,s=UI.tr.trig;
+      UI.tr.trig=s.includes(n)?s.filter(x=>x!==n):s.concat(n);saveUI();renderSide();newCase();};
+    for(const el of b.querySelectorAll("[data-len]"))el.onclick=()=>{const n=+el.dataset.len,s=UI.tr.lens;
+      UI.tr.lens=s.includes(n)?s.filter(x=>x!==n):s.concat(n).sort((a,b)=>a-b);saveUI();renderSide();newCase();};
+    $("tr-none").onclick=()=>{UI.tr.trig=[];saveUI();renderSide();newCase();};
+    $("len-all").onclick=()=>{UI.tr.lens=[1,2,3,4,5,6,7,8,9,10];saveUI();renderSide();newCase();};
+    for(const el of b.querySelectorAll("[data-alllen]"))el.onclick=()=>{const add=TRIGS.filter(f=>f.len===+el.dataset.alllen).map(f=>f.name);
+      UI.tr.trig=[...new Set(UI.tr.trig.concat(add))];saveUI();renderSide();newCase();};
+    return;}
+  const M=MODES[view],F=UI[view];$("sidesum").textContent=M.title;
+  b.innerHTML=M.groups.map(([k,lab,opts])=>`<div class="grp"><h3>${lab}</h3><div class="chips">${opts.map(([v,l])=>
+    `<button class="chip${l==="dowolne"?"":" num"}" data-k="${k}" data-v="${v}" aria-pressed="${String(F[k])===String(v)}">${l}</button>`).join("")}</div></div>`).join("")+`<div class="help">${M.help}</div>`;
+  for(const el of b.querySelectorAll("[data-k]"))el.onclick=()=>{F[el.dataset.k]=el.dataset.v;saveUI();renderSide();newCase();};}
+
+function setView(v){view=v;if(v!=="st"){UI.view=v;saveUI();}
+  for(const t of document.querySelectorAll(".tabs button"))t.setAttribute("aria-selected",t.dataset.v===v);
+  $("side").hidden=v==="st";$("layout").classList.toggle("solo",v==="st");$("trainv").hidden=v==="st";$("statsv").hidden=v!=="st";
+  if(v==="st"){renderStats();return;}
+  $("sol").placeholder=v==="tr"?"setup + trigger (U D F2 B2 … R …)":MODES[v].ph;
+  renderSide();if(ready&&(!cur||cur.mode!==v))newCase();}
 
 const fmtT=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
 function startTimer(){t0=Date.now();tStop=null;clearInterval(tick);$("timer").textContent="0:00";tick=setInterval(()=>{$("timer").textContent=fmtT((tStop??Date.now())-t0);},500);}
 
-function newCase(){const fc=$("fc").value,fe=$("fe").value,fl=$("fl").value;let n=0;
-  if(mode==="dr"){let X;for(;;){n++;X=randomDR();const f=features(fromCoord(X));
-      if(fc!==""&&f.bc!==+fc)continue;if(fe!==""&&f.be!==+fe)continue;
-      if(fl!==""&&n<3000){const l=solveDom(X).len;if(fl==="15"?l<15:l>+fl)continue;}break;}
-    const scr=makeScramble(X),Xc=fromCoord(X);cur={mode,X,Xc,scr,name:drName(Xc),start:applySeq(solved(),scr),opt:solveDom(X),htr:null,extra:0};
-  }else{let c;for(;;){n++;c=randomEO();const f=eoFeatures(c);if(n<20000){
-      if(fc!==""&&f.bc!==+fc)continue;if(fe!==""&&f.be!==+fe)continue;
-      if(fl!==""){const d=eoDist(c);if(fl==="9"?d<9:fl==="6"?d>6:d!==+fl)continue;}}break;}
-    const scr=makeEOScramble(c);cur={mode,Xc:c,scr,name:eoName(c),start:applySeq(solved(),scr),opt:{len:eoDist(c)},drs:null,extra:0};}
-  done=false;revealed=false;$("scr").textContent=fmt(cur.scr);$("sol").value="";$("result").hidden=true;$("casebtn").textContent="przypadek";
-  update();startTimer();$("sol").focus();}
+function renderTags(){const open=done||revealed;$("check").innerHTML=(open?"Następny":"Sprawdź")+" <kbd>⌘↵</kbd>";$("new").hidden=open;
+  if(!cur){$("tags").innerHTML="";return;}let t=[];
+  if(cur.mode==="tr"){t.push(`optimum ${cur.n}`);
+    t.push(open||UI.tr.trig.length===1?`<span class="mono">${esc(cur.fam.name)}</span> · ${cur.fam.sub}`:`trigger: jeden z ${UI.tr.trig.length}`);}
+  else{t.push(open?`przypadek ${esc(cur.name)}`:`<button class="lk" id="showcase">pokaż przypadek</button>`);if(open)t.push(`optimum ${cur.opt.len}`);}
+  $("tags").innerHTML=t.map(x=>`<span class="tag">${x}</span>`).join(" ");
+  const sc=$("showcase");if(sc)sc.onclick=()=>{sc.parentNode.textContent=`przypadek ${cur.name}`;};}
+
+function noCase(msg){cur=null;clearInterval(tick);$("timer").textContent="";$("scr").innerHTML=`<span class="mut">${msg}</span>`;$("result").hidden=true;renderTags();}
+function newCase(){if(!ready)return;
+  if(view==="tr"){const pairs=[];for(const f of selFams()){trigDist(f);for(const n of UI.tr.lens)if(f.cnt[n])pairs.push([f,n]);}
+    if(!UI.tr.trig.length)return noCase("Wybierz co najmniej jeden trigger.");
+    if(!UI.tr.lens.length)return noCase("Wybierz długość optimum.");
+    if(!pairs.length)return noCase("Żaden wybrany trigger nie daje optimum o wybranej długości — zmień długość.");
+    const [fam,n]=pairs[rnd(pairs.length)];const x=pickTrigCoord(fam,n);const c=cubeFromCoord(x);const scr=makeEOScramble(c);
+    cur={mode:"tr",fam,n,x,Xc:c,scr,name:fam.name,start:applySeq(solved(),scr),opt:{len:n},sols:null,groups:null};}
+  else{const F=UI[view],fc=F.fc,fe=F.fe,fl=F.fl;let n=0;
+    if(view==="dr"){let X;for(;;){n++;X=randomDR();const f=features(fromCoord(X));
+        if(fc!==""&&f.bc!==+fc)continue;if(fe!==""&&f.be!==+fe)continue;
+        if(fl!==""&&n<3000){const l=solveDom(X).len;if(fl==="15"?l<15:l>+fl)continue;}break;}
+      const scr=makeScramble(X),Xc=fromCoord(X);cur={mode:"dr",X,Xc,scr,name:drName(Xc),start:applySeq(solved(),scr),opt:solveDom(X),htr:null,extra:0};}
+    else{let c;for(;;){n++;c=randomEO();const f=eoFeatures(c);if(n<20000){
+        if(fc!==""&&f.bc!==+fc)continue;if(fe!==""&&f.be!==+fe)continue;
+        if(fl!==""){const d=eoDist(c);if(fl==="9"?d<9:fl==="6"?d>6:d!==+fl)continue;}}break;}
+      const scr=makeEOScramble(c);cur={mode:"eo",Xc:c,scr,name:eoName(c),start:applySeq(solved(),scr),opt:{len:eoDist(c)},drs:null,extra:0};}}
+  done=false;revealed=false;$("scr").textContent=fmt(cur.scr);$("sol").value="";$("result").hidden=true;
+  renderTags();update();startTimer();$("sol").focus();}
 
 function parseCur(){const p=parseMoves($("sol").value);return{p,full:p.normal.concat(invSeq(p.inverse))};}
 function update(){if(!cur)return;let st=cur.start;$("err").textContent="";
   try{const {p,full}=parseCur();st=applySeq(cur.start,full);const s=simplify(full).length;
-    $("count").textContent=full.length+(s<full.length?` (${s})`:"")+(p.inverse.length?` · ${p.normal.length}+${p.inverse.length}`:"");}
+    $("count").textContent=ruchy(full.length)+(s<full.length?` (po skróceniu ${s})`:"")+(p.inverse.length?` · ${p.normal.length}+${p.inverse.length}`:"");}
   catch(e){$("err").textContent=e.message;}
-  $("state").textContent=isSolved(st)?"ułożona":(isDR(st)&&htrDist(toCoord(st))>=0)?"HTR":isDR(st)?"DR":isEO(st)?"EO":"";drawNet(st);}
+  $("state").textContent=isSolved(st)?"ułożona":(isDR(st)&&htrDist(toCoord(st))>=0)?"HTR":isDR(st)?"DR":isEO(st)?"EO":"EO zepsute";drawNet(st);}
 function firstIdx(full,pred){let c=cur.start;for(let i=0;i<=full.length;i++){if(pred(c))return i;if(i<full.length)c=mul(c,MOVES[full[i]]);}return -1;}
 
+// ===== sprawdzanie =====
 function check(){if(!cur)return;let P;try{P=parseCur();}catch(e){$("err").textContent=e.message;return;}
-  const {p,full}=P,st=applySeq(cur.start,full),len=simplify(full).length,opt=cur.opt.len,lin=!p.inverse.length;let h="",rec=null;
-  if(cur.mode==="dr"){if(isSolved(st)){h+=`<p class="v">${len} ruchów · ${len===opt?"optymalnie":`optimum ${opt} (+${len-opt})`}</p>`;rec={len};}
-    else h+=`<p class="v">${isDR(st)?(htrDist(toCoord(st))>=0?"HTR, brak dokończenia":"jeszcze nie ułożone"):"poza DR"}</p>`;
+  let h="",rec=null;
+  if(cur.mode==="tr"){const sol=simplify(P.full),b=firstIdx(sol,isDR),opt=cur.n;
+    if(b<0)h+=`<p class="verdict bad">${isEO(applySeq(cur.start,sol))?"To jeszcze nie DR":"EO zepsute"}</p>`;
+    else{const sp=splitTrig(sol.slice(0,b)),sel=new Set(selFams());
+      const tOk=sp&&sp.setupOk&&sp.fam&&sel.has(sp.fam),isOpt=b===opt;
+      const desc=!sp?"":!sp.setupOk?`setup zawiera R/L — trigger zaczyna się już od <span class="mono">${fmt(sp.tail)}</span>`
+        :sp.fam?`setup ${ruchy(sp.setup.length)} + trigger <span class="mono">${esc(sp.fam.name)}</span>${sel.has(sp.fam)?"":" (spoza wybranych)"}`
+        :sp.tail[0]%3===1?`${moveName(sp.tail[0])} przed triggerem — trigger liczy się od pierwszego ruchu R/L, więc końcówka <span class="mono">${fmt(sp.tail)}</span> nie jest triggerem z listy`
+        :`końcówka <span class="mono">${fmt(sp.tail)}</span> nie jest triggerem z listy`;
+      if(isOpt&&tOk)h+=`<p class="verdict ok">Optymalnie · ${ruchy(b)}</p>`;
+      else if(isOpt)h+=`<p class="verdict warn">Optymalna długość, ale nie tym triggerem</p>`;
+      else h+=`<p class="verdict bad">DR w ${ruchy(b)} · optimum ${opt} (+${b-opt})</p>`;
+      h+=`<p class="mut">${desc}</p>`;
+      rec={len:b,ok:!!(isOpt&&tOk),u:sp&&sp.setupOk&&sp.fam?sp.fam.name:null};}}
+  else if(cur.mode==="dr"){const {p,full}=P,st=applySeq(cur.start,full),len=simplify(full).length,opt=cur.opt.len,lin=!p.inverse.length;
+    if(isSolved(st)){h+=`<p class="verdict ${len===opt?"ok":"bad"}">${ruchy(len)} · ${len===opt?"optymalnie":`optimum ${opt} (+${len-opt})`}</p>`;rec={len};}
+    else h+=`<p class="verdict bad">${isDR(st)?(htrDist(toCoord(st))>=0?"HTR, brak dokończenia":"Jeszcze nie ułożone"):"Poza DR"}</p>`;
     if(lin&&full.length){const b=firstIdx(full,c=>isDR(c)&&htrDist(toCoord(c))>=0);
-      if(b>=0){const hd=htrDist(toCoord(applySeq(cur.start,full.slice(0,b))));h+=`<p class="mut">HTR po ${b}, dokończenie ${full.length-b} (optimum z tego HTR ${hd})</p>`;if(rec){rec.htr=b;}}}
-  }else{const b=lin?firstIdx(full,isDR):(isDR(st)?len:-1);
+      if(b>=0){const hd=htrDist(toCoord(applySeq(cur.start,full.slice(0,b))));h+=`<p class="mut">HTR po ${b}, dokończenie ${full.length-b} (optimum z tego HTR ${hd})</p>`;if(rec)rec.htr=b;}}}
+  else{const {p,full}=P,st=applySeq(cur.start,full),len=simplify(full).length,opt=cur.opt.len,lin=!p.inverse.length;
+    const b=lin?firstIdx(full,isDR):(isDR(st)?len:-1);
     if(b>=0){const drst=lin?applySeq(cur.start,full.slice(0,b)):st;const fin=solveDom(toCoord(drst)).len;
-      h+=`<p class="v">DR w ${b} · ${b===opt?"optymalnie":`optimum ${opt} (+${b-opt})`}</p><p class="mut">twój DR ${drName(drst)}, dokończenie ${fin}, razem ${b+fin}</p>`;rec={len:b,fin};}
-    else h+=`<p class="v">${isEO(st)?"jeszcze nie DR":"EO zepsute"}</p>`;}
+      h+=`<p class="verdict ${b===opt?"ok":"bad"}">DR w ${ruchy(b)} · ${b===opt?"optymalnie":`optimum ${opt} (+${b-opt})`}</p><p class="mut">twój DR ${drName(drst)}, dokończenie ${fin}, razem ${b+fin}</p>`;rec={len:b,fin};}
+    else h+=`<p class="verdict bad">${isEO(st)?"To jeszcze nie DR":"EO zepsute"}</p>`;}
   if(rec&&!done){done=true;tStop=Date.now();save(rec);}
-  if(done||revealed)h+=cur.mode==="dr"?drTables():eoTables();
-  $("result").innerHTML=h;$("result").hidden=false;bind();}
+  if(done||revealed)h+=cur.mode==="dr"?drTables():cur.mode==="eo"?eoTables():trTables();
+  $("result").innerHTML=h;$("result").hidden=false;renderTags();bind();}
 
+function trTables(){
+  if(!cur.sols){const rows=[];
+    for(const f of selFams())for(const s of enumTrig(f,cur.x,300)){const seq=s.setup.concat(s.trig),c=applySeq(cur.Xc,seq),l=solveDom(toCoord(c));
+      rows.push({seq,setup:s.setup,trig:s.trig,fam:f,name:drName(c),fin:l.len,total:seq.length+l.len,finSol:l.sol});}
+    rows.sort((a,b)=>a.total-b.total||a.fam.id-b.fam.id);cur.sols=rows;
+    const g=new Map();for(const s of enumDR(cur.Xc,cur.n,2000)){const sp=splitTrig(s);const k=sp&&sp.setupOk&&sp.fam?sp.fam.name:"";
+      if(!g.has(k))g.set(k,{fam:sp&&sp.setupOk?sp.fam:null,n:0,ex:s});g.get(k).n++;}
+    cur.groups=[...g.entries()].sort((a,b)=>(a[0]==="")-(b[0]==="")||b[1].n-a[1].n);}
+  const Rw=cur.sols,n=Rw.length,lim=showAll?n:20,sel=new Set(selFams());
+  return `<h2>Setup + wybrany trigger: ${n}${n>=300?"+":""} ${plural(n,"rozwiązanie","rozwiązania","rozwiązań")} długości ${cur.n} <span class="mut">(kierunek ostatniego ruchu dowolny)</span></h2>
+  <div class="scroll tall"><table><thead><tr><th>setup</th><th>trigger</th><th>DR</th><th class="n">dokończenie</th><th class="n">razem</th></tr></thead><tbody>
+  ${Rw.slice(0,lim).map((r,i)=>`<tr class="pick" data-i="${i}"><td class="mono">${fmt(r.setup)||"—"}</td><td class="mono">${fmt(r.trig)}</td><td>${r.name}</td><td class="n">${r.fin}</td><td class="n">${r.total}</td></tr>`).join("")}</tbody></table></div>
+  <p class="bar">${n>lim?`<button class="lk" id="more">pokaż wszystkie (${n})</button>`:""}<span>kliknij wiersz, żeby wstawić rozwiązanie</span></p>
+  <h2>Wszystkie optymalne DR według triggera</h2>
+  <div class="scroll"><table><thead><tr><th>trigger</th><th>subset</th><th class="n">rozwiązań</th><th>przykład</th></tr></thead><tbody>
+  ${cur.groups.map(([k,v])=>`<tr class="${v.fam&&sel.has(v.fam)?"hl":""}"><td class="mono">${k?esc(k):'<span class="mut">inne (R2/L2 w setupie lub inna końcówka)</span>'}</td><td>${v.fam?v.fam.sub:""}</td><td class="n">${v.n}</td><td class="mono">${fmt(v.ex)}</td></tr>`).join("")}</tbody></table></div>`;}
 function drTables(){if(!cur.htr)cur.htr=htrOptions(cur.X,cur.extra);const H=cur.htr,n=H.rows.length,lim=showAll?n:20;
-  return `<h2>optimum</h2><p class="mono">${fmt(cur.opt.sol)} <span class="mut">(${cur.opt.len})</span></p>
+  return `<h2>Optimum</h2><p class="mono">${fmt(cur.opt.sol)} <span class="mut">(${cur.opt.len})</span></p>
   <h2>DR → HTR: ${n}${n>=3000?"+":""} przejść, długość ${cur.extra?`${H.opt} i ${H.opt+1}`:`${H.opt} (optimum)`}</h2>
   <div class="scroll tall"><table><thead><tr><th>przejście</th><th class="n">qt</th><th class="n">HTR → koniec</th><th class="n">razem</th></tr></thead><tbody>
   ${H.rows.slice(0,lim).map((r,i)=>`<tr class="pick" data-i="${i}"><td class="mono">${fmt(r.seq)}</td><td class="n">${r.qt}</td><td class="n">${r.fin}</td><td class="n">${r.total}</td></tr>`).join("")}</tbody></table></div>
-  <p class="bar">${n>lim?`<button class="lk" id="more">wszystkie (${n})</button>`:""}${cur.extra?"":`<button class="lk" id="plus1">+1 ruch</button>`}<span class="mut">przypadek ${esc(cur.name)}</span></p>`;}
+  <p class="bar">${n>lim?`<button class="lk" id="more">pokaż wszystkie (${n})</button>`:""}${cur.extra?"":`<button class="lk" id="plus1">+1 ruch</button>`}<span>przypadek ${esc(cur.name)}</span></p>`;}
 function eoTables(){if(!cur.drs){const rows=[];for(let d=cur.opt.len;d<=cur.opt.len+cur.extra;d++)for(const s of enumDR(cur.Xc,d,400)){const c=applySeq(cur.Xc,s),l=solveDom(toCoord(c));
-    rows.push({seq:s,name:drName(c),fin:l.len,total:s.length+l.len,finSol:l.sol});}rows.sort((a,b)=>a.total-b.total||a.seq.length-b.seq.length);cur.drs=rows;}
-  const R=cur.drs,n=R.length,lim=showAll?n:20;
+    const sp=splitTrig(s);rows.push({seq:s,trig:sp&&sp.setupOk&&sp.fam?sp.fam.name:"",name:drName(c),fin:l.len,total:s.length+l.len,finSol:l.sol});}
+    rows.sort((a,b)=>a.total-b.total||a.seq.length-b.seq.length);cur.drs=rows;}
+  const Rw=cur.drs,n=Rw.length,lim=showAll?n:20;
   return `<h2>DR-y: ${n}, długość ${cur.extra?`${cur.opt.len} i ${cur.opt.len+1}`:`${cur.opt.len} (optimum)`}</h2>
-  <div class="scroll tall"><table><thead><tr><th>EO → DR</th><th>DR</th><th class="n">dokończenie</th><th class="n">razem</th></tr></thead><tbody>
-  ${R.slice(0,lim).map((r,i)=>`<tr class="pick" data-i="${i}"><td class="mono">${fmt(r.seq)}</td><td>${r.name}</td><td class="n">${r.fin}</td><td class="n">${r.total}</td></tr>`).join("")}</tbody></table></div>
-  <p class="bar">${n>lim?`<button class="lk" id="more">wszystkie (${n})</button>`:""}${cur.extra?"":`<button class="lk" id="plus1">+1 ruch</button>`}<span class="mut">przypadek ${esc(cur.name)}</span></p>`;}
+  <div class="scroll tall"><table><thead><tr><th>EO → DR</th><th>trigger</th><th>DR</th><th class="n">dokończenie</th><th class="n">razem</th></tr></thead><tbody>
+  ${Rw.slice(0,lim).map((r,i)=>`<tr class="pick" data-i="${i}"><td class="mono">${fmt(r.seq)}</td><td class="mono">${esc(r.trig)}</td><td>${r.name}</td><td class="n">${r.fin}</td><td class="n">${r.total}</td></tr>`).join("")}</tbody></table></div>
+  <p class="bar">${n>lim?`<button class="lk" id="more">pokaż wszystkie (${n})</button>`:""}${cur.extra?"":`<button class="lk" id="plus1">+1 ruch</button>`}<span>przypadek ${esc(cur.name)}</span></p>`;}
 function bind(){const m=$("more");if(m)m.onclick=()=>{showAll=true;check();showAll=false;};
   const p=$("plus1");if(p)p.onclick=()=>{p.textContent="liczę…";setTimeout(()=>{cur.extra=1;cur.htr=null;cur.drs=null;check();},30);};
-  const rows=cur.mode==="dr"?cur.htr?.rows:cur.drs;
+  const rows=cur.mode==="dr"?cur.htr?.rows:cur.mode==="eo"?cur.drs:cur.sols;
   for(const tr of document.querySelectorAll("tr.pick"))tr.onclick=()=>{const r=rows[+tr.dataset.i];
-    $("sol").value=fmt(r.seq)+"  // "+fmt(cur.mode==="dr"?htrFinish(r.k):r.finSol);update();};}
-function giveup(){if(!cur)return;if(!done&&!revealed){tStop=Date.now();save({len:null});}revealed=true;check();}
+    $("sol").value=cur.mode==="tr"?`${fmt(r.setup)} ${fmt(r.trig)}`.trim()+"  // DR, dokończenie: "+fmt(r.finSol)
+      :fmt(r.seq)+"  // "+fmt(cur.mode==="dr"?htrFinish(r.k):r.finSol);update();};}
+function giveup(){if(!cur)return;if(!done&&!revealed){tStop=Date.now();save({len:null,ok:false});}revealed=true;
+  $("giveup").disabled=true;const h=$("giveup").textContent;$("giveup").textContent="liczę…";
+  setTimeout(()=>{check();$("giveup").disabled=false;$("giveup").textContent=h;},20);}
 
 // ===== statystyki =====
 const SK="drt-stats-v1";
@@ -350,15 +316,30 @@ function load(){return store.get(SK,[]);}
 function save(r){const all=load();all.push({ts:Date.now(),m:cur.mode,c:cur.name,scr:fmt(cur.scr),sol:$("sol").value.trim(),opt:cur.opt.len,t:tStop-t0,rev:revealed||r.len===null,...r});store.set(SK,all);}
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN;
 const f2=x=>isNaN(x)?"–":x.toFixed(2);
+const pct=(a,b)=>b?Math.round(100*a/b)+"%":"–";
+const MNAME={tr:"Triggery",eo:"EO → DR",dr:"DR → koniec"};
 function renderStats(){const all=load();let h="";
+  {const A=all.filter(x=>x.m==="tr"),S=A.filter(x=>!x.rev&&x.len!=null);h+=`<h2>Triggery</h2>`;
+    if(!A.length)h+=`<p class="mut">brak prób</p>`;
+    else{const wk=Date.now()-7*864e5,last=A.slice(-20);
+      h+=`<div class="stats"><div><b>${A.length}</b><span>prób${A.length>S.length?` · ${A.length-S.length} poddanych`:""}</span></div>
+        <div><b>${pct(A.filter(x=>x.ok).length,A.length)}</b><span>zaliczonych (optimum + trigger)</span></div>
+        <div><b>${pct(last.filter(x=>x.ok).length,last.length)}</b><span>zaliczonych z ostatnich 20</span></div>
+        <div><b>+${f2(avg(S.map(x=>x.len-x.opt)))}</b><span>średnia strata</span></div>
+        <div><b>${S.length?fmtT(avg(S.map(x=>x.t))):"–"}</b><span>średni czas</span></div>
+        <div><b>${A.filter(x=>x.ts>wk).length}</b><span>prób w 7 dni</span></div></div>`;
+      const by={};for(const x of A)(by[x.c]??=[]).push(x);
+      h+=`<div class="scroll"><table><thead><tr><th>trigger</th><th class="n">prób</th><th class="n">zaliczonych</th><th class="n">strata</th><th class="n">czas</th><th class="n">optimum</th></tr></thead><tbody>
+      ${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([c,xs])=>{const s=xs.filter(x=>!x.rev&&x.len!=null);
+        return `<tr><td class="mono">${esc(c)}</td><td class="n">${xs.length}</td><td class="n">${pct(xs.filter(x=>x.ok).length,xs.length)}</td><td class="n">+${f2(avg(s.map(x=>x.len-x.opt)))}</td><td class="n">${s.length?fmtT(avg(s.map(x=>x.t))):"–"}</td><td class="n">${[...new Set(xs.map(x=>x.opt))].sort((a,b)=>a-b).join(", ")}</td></tr>`;}).join("")}</tbody></table></div>`;}}
   for(const m of ["eo","dr"]){const A=all.filter(x=>x.m===m),S=A.filter(x=>!x.rev&&x.len!=null);
-    h+=`<h2>${m==="eo"?"EO → DR":"DR → koniec"}</h2>`;
+    h+=`<h2>${MNAME[m]}</h2>`;
     if(!A.length){h+=`<p class="mut">brak prób</p>`;continue;}
     const wk=Date.now()-7*864e5,last=S.slice(-20);
     h+=`<div class="stats"><div><b>${S.length}</b><span>rozwiązanych${A.length>S.length?` · ${A.length-S.length} poddanych`:""}</span></div>
       <div><b>+${f2(avg(S.map(x=>x.len-x.opt)))}</b><span>średnia strata</span></div>
       <div><b>+${f2(avg(last.map(x=>x.len-x.opt)))}</b><span>ostatnie 20</span></div>
-      <div><b>${S.length?Math.round(100*S.filter(x=>x.len===x.opt).length/S.length):0}%</b><span>optymalnych</span></div>
+      <div><b>${pct(S.filter(x=>x.len===x.opt).length,S.length)}</b><span>optymalnych</span></div>
       <div><b>${S.length?fmtT(avg(S.map(x=>x.t))):"–"}</b><span>średni czas</span></div>
       <div><b>${A.filter(x=>x.ts>wk).length}</b><span>prób w 7 dni</span></div></div>`;
     const by={};for(const x of S)(by[x.c]??=[]).push(x);
@@ -366,33 +347,34 @@ function renderStats(){const all=load();let h="";
     if(rows.length)h+=`<div class="scroll"><table><thead><tr><th>przypadek</th><th class="n">prób</th><th class="n">strata</th><th class="n">optymalnych</th><th class="n">czas</th></tr></thead><tbody>
       ${rows.map(([c,xs])=>`<tr><td>${esc(c)}</td><td class="n">${xs.length}</td><td class="n">+${f2(avg(xs.map(x=>x.len-x.opt)))}</td><td class="n">${xs.filter(x=>x.len===x.opt).length}</td><td class="n">${fmtT(avg(xs.map(x=>x.t)))}</td></tr>`).join("")}</tbody></table></div>`;}
   const rec=all.slice(-30).reverse();
-  if(rec.length)h+=`<h2>ostatnie próby</h2><div class="scroll"><table><thead><tr><th>data</th><th>tryb</th><th>przypadek</th><th class="n">twoje</th><th class="n">opt</th><th class="n">czas</th></tr></thead><tbody>
-    ${rec.map(x=>`<tr title="${esc(x.scr)}"><td>${new Date(x.ts).toLocaleString("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</td><td>${x.m==="eo"?"EO→DR":"DR"}</td><td>${esc(x.c)}</td><td class="n">${x.len??"–"}</td><td class="n">${x.opt}</td><td class="n">${fmtT(x.t)}</td></tr>`).join("")}</tbody></table></div>`;
-  h+=`<p class="bar"><button class="lk" id="exp">eksportuj JSON</button><label class="lk">importuj JSON<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="lk" id="clr">wyczyść</button><span id="smsg" class="mut"></span></p>
+  if(rec.length)h+=`<h2>Ostatnie próby</h2><div class="scroll"><table><thead><tr><th>data</th><th>tryb</th><th>przypadek</th><th class="n">twoje</th><th class="n">opt</th><th class="n">czas</th></tr></thead><tbody>
+    ${rec.map(x=>`<tr title="${esc(x.scr)}"><td>${new Date(x.ts).toLocaleString("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</td><td>${MNAME[x.m]??x.m}</td><td>${esc(x.c)}${x.m==="tr"&&x.len!=null?(x.ok?" ✓":x.u&&x.u!==x.c?` → ${esc(x.u)}`:""):""}</td><td class="n">${x.len??"–"}</td><td class="n">${x.opt}</td><td class="n">${fmtT(x.t)}</td></tr>`).join("")}</tbody></table></div>`;
+  h+=`<p class="bar"><button class="lk" id="exp">eksportuj JSON</button><label class="lk">importuj JSON<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="lk" id="clr">wyczyść</button><span id="smsg"></span></p>
   <p class="small">Statystyki są zapisywane w tej przeglądarce. Eksport pozwala zrobić kopię albo przenieść je na inny komputer.</p>`;
   $("statsv").innerHTML=h;
-  $("exp").onclick=()=>{if(window.claude){const t=document.createElement("textarea");t.readOnly=true;t.value=JSON.stringify(load());$("smsg").textContent="tu pobieranie plików nie działa, skopiuj tekst poniżej";$("statsv").appendChild(t);t.select();return;}const b=new Blob([JSON.stringify(load(),null,1)],{type:"application/json"});const a=document.createElement("a");
-    a.href=URL.createObjectURL(b);a.download=`dr-trainer-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();};
+  $("exp").onclick=()=>{const b=new Blob([JSON.stringify(load(),null,1)],{type:"application/json"});const a=document.createElement("a");
+    a.href=URL.createObjectURL(b);a.download=`drt-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();};
   $("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;
     const have=new Set(load().map(x=>x.ts+x.scr));const merged=load().concat(d.filter(x=>x&&x.ts&&x.m&&!have.has(x.ts+x.scr))).sort((a,b)=>a.ts-b.ts);
     store.set(SK,merged);renderStats();$("smsg").textContent=`zaimportowano, razem ${merged.length}`;}catch(err){$("smsg").textContent="niepoprawny plik";}};
   let arm=false;$("clr").onclick=()=>{if(!arm){arm=true;$("clr").textContent="na pewno? kliknij jeszcze raz";return;}store.set(SK,[]);renderStats();};}
 
-// migracja starej historii
+// migracje: stara historia; nazwy przypadków EO na konwencję XcYe z materiałów
 (()=>{const old=store.get("drtrainer-hist-v2",null);if(old&&!store.get(SK,null)){const now=Date.now();
-  store.set(SK,old.slice().reverse().map((x,i)=>({ts:now-(old.length-i)*1000,m:x.m,c:x.c,scr:"",sol:"",len:x.len,opt:x.opt,t:x.t,rev:x.rev})));}})();
+  store.set(SK,old.slice().reverse().map((x,i)=>({ts:now-(old.length-i)*1000,m:x.m,c:x.c,scr:"",sol:"",len:x.len,opt:x.opt,t:x.t,rev:x.rev})));}
+  if(!store.get("drt-mig-eo2",false)){store.set(SK,load().map(x=>{const m=x.m==="eo"&&/^(\d)c (\d)e$/.exec(x.c||"");return m?{...x,c:`${m[1]}c${2*m[2]}e`}:x;}));store.set("drt-mig-eo2",true);}})();
 
-for(const a of document.querySelectorAll("nav a"))a.onclick=()=>setView(a.dataset.m);
-$("optbtn").onclick=()=>{$("opts").hidden=!$("opts").hidden;};
-for(const id of ["fc","fe","fl"])$(id).onchange=()=>newCase();
-$("netbtn").onclick=()=>{$("netw").hidden=!$("netw").hidden;store.set("drt-net",!$("netw").hidden);update();};
-$("casebtn").onclick=()=>{if(cur)$("casebtn").textContent=cur.name;};
+// ===== zdarzenia =====
+for(const t of document.querySelectorAll(".tabs button"))t.onclick=()=>setView(t.dataset.v);
+$("netbtn").onclick=()=>{$("netw").hidden=!$("netw").hidden;UI.net=!$("netw").hidden;saveUI();update();};
+$("check").onclick=()=>{done||revealed?newCase():check();};
 $("new").onclick=()=>newCase();$("giveup").onclick=giveup;
 $("sol").addEventListener("input",update);
 $("sol").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();done||revealed?newCase():check();}});
+if(matchMedia("(max-width:899px)").matches)$("sidedet").open=false;
 window.__dr={get cur(){return cur},facelets};
-$("netw").hidden=!store.get("drt-net",false);
-let v0=store.get("drt-view","dr");if(v0!=="eo"&&v0!=="dr")v0="dr";setView(v0);
-setTimeout(()=>{buildTables();buildEO();ready=true;newCase();},30);
+$("netw").hidden=!UI.net;
+if(!["tr","eo","dr"].includes(view))view="tr";setView(view);
+setTimeout(()=>{buildTables();buildEO();buildTriggers();UI.tr.trig=UI.tr.trig.filter(n=>TRIGS.some(f=>f.name===n));ready=true;renderSide();newCase();},30);
 }
 </script></body></html>
